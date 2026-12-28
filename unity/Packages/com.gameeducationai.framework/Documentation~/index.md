@@ -50,5 +50,9 @@ validating and executing it.
 The reference backend uses `NoOpLlmProvider` by default. Register a real
 `ILLMProvider` or another `IAssessmentJudge` to produce adaptive interventions.
 
+The default adaptive selector uses the P8 score
+`(1 - m_k) + C * sqrt(ln(N + 1) / (n_k + 1))`. Subfield IDs must match their
+mastery IDs unless a domain plugin supplies an explicit mapping.
+
 For the full guide, see the repository document
 `docs/guides/UNITY_PROJECT_INTEGRATION.md`.

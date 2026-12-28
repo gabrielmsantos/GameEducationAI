@@ -99,6 +99,15 @@ public sealed class ObservationPipeline
                 decision,
                 intervention,
                 cancellationToken);
+            if (decision.Action != AdaptiveAction.Wait &&
+                !string.IsNullOrWhiteSpace(decision.SubfieldId))
+            {
+                await _stateStore.IncrementSubfieldSelectionAsync(
+                    mapped.PlayerId,
+                    decision.SubfieldId,
+                    cancellationToken);
+            }
+
             await _receiptStore.CompleteAsync(
                 observation.EventId,
                 cancellationToken);

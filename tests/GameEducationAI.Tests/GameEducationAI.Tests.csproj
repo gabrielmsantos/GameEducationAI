@@ -18,5 +18,6 @@
     <ProjectReference Include="../../src/GameEducationAI.Application/GameEducationAI.Application.csproj" />
     <ProjectReference Include="../../src/GameEducationAI.Contracts/GameEducationAI.Contracts.csproj" />
     <ProjectReference Include="../../src/GameEducationAI.Domain/GameEducationAI.Domain.csproj" />
+    <ProjectReference Include="../../src/GameEducationAI.Infrastructure/GameEducationAI.Infrastructure.csproj" />
   </ItemGroup>
 </Project>

@@ -45,10 +45,8 @@ public sealed class Ucb1AdaptivePolicy : IAdaptivePolicy
             .ThenBy(candidate => candidate.Arm.SubfieldId, StringComparer.Ordinal)
             .First();
 
-        var weakestMastery = context.Mastery.Count == 0
-            ? 0d
-            : context.Mastery.Min(item => item.ProbabilityLearned);
-        var action = weakestMastery < _masteryThreshold
+        var selectedMastery = selected.Arm.MasteryProbability;
+        var action = selectedMastery < _masteryThreshold
             ? AdaptiveAction.Intervene
             : AdaptiveAction.PresentQuiz;
 
@@ -61,22 +59,35 @@ public sealed class Ucb1AdaptivePolicy : IAdaptivePolicy
                 : "retrieve",
             Score = selected.Score,
             Reason =
-                $"UCB1 selected '{selected.Arm.SubfieldId}'; " +
-                $"weakest mastery={weakestMastery:F3}."
+                $"P8 UCB1 selected '{selected.Arm.SubfieldId}'; " +
+                $"mastery={selectedMastery:F3}, " +
+                $"selections={selected.Arm.SelectionCount}, " +
+                $"total={total}."
         };
     }
 
     private double CalculateScore(SubfieldArm arm, int totalSelections)
     {
-        if (arm.SelectionCount <= 0)
+        if (arm.SelectionCount < 0)
         {
-            return double.PositiveInfinity;
+            throw new ArgumentOutOfRangeException(
+                nameof(arm),
+                "Subfield selection count cannot be negative.");
         }
 
-        var safeTotal = Math.Max(totalSelections, 1);
-        return arm.MeanReward +
+        if (arm.MasteryProbability is < 0d or > 1d)
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(arm),
+                "Subfield mastery probability must be between zero and one.");
+        }
+
+        var safeTotal = Math.Max(totalSelections, 0);
+        return (1d - arm.MasteryProbability) +
                (_exploration *
-                Math.Sqrt(Math.Log(safeTotal) / arm.SelectionCount));
+                Math.Sqrt(
+                    Math.Log(safeTotal + 1d) /
+                    (arm.SelectionCount + 1d)));
     }
 
     private static AdaptiveDecision Wait(string reason) =>
