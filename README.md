@@ -31,13 +31,28 @@ Endpoints iniciais:
 O `NoOpLlmProvider` é seguro para desenvolvimento, mas não produz evidências.
 Substitua `ILLMProvider` por um adapter de provedor real na composição da API.
 
+O seletor adaptativo usa `C = 1` e contagens de observações BKT. Por padrão, o
+LLM decide quando intervir. Para usar o limiar determinístico anterior:
+
+```json
+{
+  "GameEducationAI": {
+    "Adaptive": {
+      "Exploration": 1.0,
+      "InterventionMode": "MasteryThreshold",
+      "MasteryThreshold": 0.7
+    }
+  }
+}
+```
+
 ## Instalar na Unity
 
 Para instalar a versão pública pelo Package Manager, selecione
 **Add package from git URL...** e use:
 
 ```text
-https://github.com/gabrielmsantos/GameEducationAI.git?path=/unity/Packages/com.gameeducationai.framework#v0.1.1
+https://github.com/gabrielmsantos/GameEducationAI.git?path=/unity/Packages/com.gameeducationai.framework#v0.1.2
 ```
 
 Para desenvolvimento local:

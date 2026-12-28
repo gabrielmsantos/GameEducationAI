@@ -10,7 +10,7 @@ public sealed record MasteryParameters(
 
 public sealed record SubfieldArm(
     string SubfieldId,
-    int SelectionCount,
+    int ObservationCount,
     double MasteryProbability);
 
 public sealed record AdaptiveContext(
@@ -18,7 +18,7 @@ public sealed record AdaptiveContext(
     Assessment Assessment,
     IReadOnlyList<MasteryEstimate> Mastery,
     IReadOnlyList<SubfieldArm> CandidateSubfields,
-    int TotalSelections);
+    int TotalObservations);
 
 public sealed record AgentContext(
     ObservationEnvelope Observation,
@@ -61,6 +61,14 @@ public interface IAdaptivePolicy
     AdaptiveDecision Decide(AdaptiveContext context);
 }
 
+public interface IInterventionDecider
+{
+    Task<AdaptiveDecision> DecideAsync(
+        AdaptiveContext context,
+        AdaptiveDecision selection,
+        CancellationToken cancellationToken);
+}
+
 public interface ISubfieldAgent
 {
     string SubfieldId { get; }
@@ -89,11 +97,6 @@ public interface IStateStore
 
     Task<IReadOnlyList<SubfieldArm>> GetSubfieldArmsAsync(
         string playerId,
-        CancellationToken cancellationToken);
-
-    Task IncrementSubfieldSelectionAsync(
-        string playerId,
-        string subfieldId,
         CancellationToken cancellationToken);
 }
 

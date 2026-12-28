@@ -39,6 +39,32 @@ Resposta esperada:
 Se o backend estiver usando outra porta, utilize esse endereço ao criar o asset
 de configuração na Unity.
 
+### Configurar seleção e intervenção
+
+Em `src/GameEducationAI.Api/appsettings.json`, a configuração alinhada ao P8 é:
+
+```json
+{
+  "GameEducationAI": {
+    "Adaptive": {
+      "Exploration": 1.0,
+      "InterventionMode": "Llm",
+      "MasteryThreshold": 0.7
+    }
+  }
+}
+```
+
+- `Exploration`: constante `C` do seletor; o padrão do P8 é `1`.
+- `InterventionMode: Llm`: o LLM escolhe entre aguardar, intervir ou mostrar
+  um quiz.
+- `InterventionMode: MasteryThreshold`: usa o limiar determinístico informado
+  em `MasteryThreshold`.
+
+No score P8, `n_k` é o número de observações BKT da subárea e `N` é o total de
+observações das subáreas candidatas. O modo `Llm` precisa de um
+`ILLMProvider` real; com `NoOpLlmProvider`, a decisão segura é `Wait`.
+
 ## 3. Instalar o Unity Package
 
 No novo projeto Unity:

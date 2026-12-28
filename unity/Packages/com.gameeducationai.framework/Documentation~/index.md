@@ -52,7 +52,26 @@ The reference backend uses `NoOpLlmProvider` by default. Register a real
 
 The default adaptive selector uses the P8 score
 `(1 - m_k) + C * sqrt(ln(N + 1) / (n_k + 1))`. Subfield IDs must match their
-mastery IDs unless a domain plugin supplies an explicit mapping.
+mastery IDs unless a domain plugin supplies an explicit mapping. `n_k` is the
+BKT observation count, `N` is the total observation count and the default
+value of `C` is `1`.
+
+The backend configuration decides when to act:
+
+```json
+{
+  "GameEducationAI": {
+    "Adaptive": {
+      "Exploration": 1.0,
+      "InterventionMode": "Llm",
+      "MasteryThreshold": 0.7
+    }
+  }
+}
+```
+
+Use `Llm` for the P8 behavior. Use `MasteryThreshold` when a deterministic
+fallback is preferred.
 
 For the full guide, see the repository document
 `docs/guides/UNITY_PROJECT_INTEGRATION.md`.

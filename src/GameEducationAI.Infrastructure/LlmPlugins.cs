@@ -91,6 +91,72 @@ public sealed class LlmSubfieldAgent : ISubfieldAgent
     }
 }
 
+public sealed class LlmInterventionDecider : IInterventionDecider
+{
+    private const string SystemPrompt =
+        """
+        Decide whether the educational system should act now for the selected
+        subfield. Return an AdaptiveDecision whose Action is exactly one of:
+        Wait, Intervene, or PresentQuiz. Base the decision on the observation,
+        assessment, mastery, and selected subfield. Do not change the selected
+        subfield or its score.
+        """;
+
+    private static readonly JsonSerializerOptions JsonOptions = new()
+    {
+        IncludeFields = true
+    };
+
+    private readonly ILLMProvider _provider;
+
+    public LlmInterventionDecider(ILLMProvider provider)
+    {
+        _provider = provider;
+    }
+
+    public async Task<AdaptiveDecision> DecideAsync(
+        AdaptiveContext context,
+        AdaptiveDecision selection,
+        CancellationToken cancellationToken)
+    {
+        var result =
+            await _provider.CompleteStructuredAsync<AdaptiveDecision>(
+                SystemPrompt,
+                JsonSerializer.Serialize(
+                    new
+                    {
+                        Context = context,
+                        Selection = selection
+                    },
+                    JsonOptions),
+                cancellationToken);
+
+        if (result is null ||
+            !Enum.IsDefined(typeof(AdaptiveAction), result.Action))
+        {
+            return new AdaptiveDecision
+            {
+                Action = AdaptiveAction.Wait,
+                SubfieldId = selection.SubfieldId,
+                Strategy = "none",
+                Score = selection.Score,
+                Reason =
+                    $"{selection.Reason} LLM returned no valid decision."
+            };
+        }
+
+        result.SubfieldId = selection.SubfieldId;
+        result.Score = selection.Score;
+        result.Strategy = string.IsNullOrWhiteSpace(result.Strategy)
+            ? result.Action.ToString()
+            : result.Strategy;
+        result.Reason = string.IsNullOrWhiteSpace(result.Reason)
+            ? selection.Reason
+            : $"{selection.Reason} {result.Reason}";
+        return result;
+    }
+}
+
 public sealed class NoOpLlmProvider : ILLMProvider
 {
     public Task<T?> CompleteStructuredAsync<T>(
