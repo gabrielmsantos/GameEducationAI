@@ -1,0 +1,5 @@
+{
+  "dependencies": {
+    "com.gameeducationai.framework": "file:../../Packages/com.gameeducationai.framework"
+  }
+}

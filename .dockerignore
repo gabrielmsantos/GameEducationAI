@@ -1,0 +1,15 @@
+.git
+.github
+.idea
+.vs
+.vscode
+**/bin
+**/obj
+**/Library
+**/Logs
+**/Temp
+**/UserSettings
+dist
+*.tgz
+*.user
+.DS_Store

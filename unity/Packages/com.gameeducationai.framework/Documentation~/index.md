@@ -1,0 +1,54 @@
+# Game Education AI integration
+
+## Set up the scene
+
+1. Create a `GameEducationAISettings` asset and set the backend URL.
+2. Add `InterventionDispatcher`, `GameEducationAIClient` and
+   `GameObservationPublisher` to a GameObject.
+3. Assign the settings and component references in the Inspector.
+4. Call `SetIdentity(sessionId, playerId)` before publishing observations.
+
+## Publish observations
+
+```csharp
+publisher.PublishChat("Why does diversification reduce risk?");
+
+publisher.PublishQuizAnswer(
+    "risk-return-01",
+    "Diversification",
+    true);
+```
+
+Gameplay events accept a JSON payload and an optional `PlayerSnapshot`:
+
+```csharp
+publisher.PublishGameEvent(payloadJson, snapshot);
+```
+
+## Handle interventions
+
+Implement `IInterventionHandler`, add the component to the scene and register
+it in the dispatcher's **Handlers** list.
+
+```csharp
+public sealed class ChatHandler : MonoBehaviour, IInterventionHandler
+{
+    public InterventionKind Kind => InterventionKind.ChatResponse;
+
+    public void Handle(InterventionEnvelope intervention)
+    {
+        Debug.Log(intervention.PayloadJson);
+    }
+}
+```
+
+The backend proposes an intervention; the Unity game remains responsible for
+validating and executing it.
+
+## Development limitation
+
+The reference backend uses `NoOpLlmProvider` by default. Register a real
+`ILLMProvider` or another `IAssessmentJudge` to produce adaptive interventions.
+
+For the full guide, see the repository document
+`docs/guides/UNITY_PROJECT_INTEGRATION.md`.

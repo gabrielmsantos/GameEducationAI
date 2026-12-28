@@ -1,0 +1,14 @@
+.DS_Store
+.idea/
+.vs/
+.vscode/
+**/bin/
+**/obj/
+**/Library/
+**/Logs/
+**/Temp/
+**/UserSettings/
+dist/
+*.tgz
+*.csproj.user
+*.suo

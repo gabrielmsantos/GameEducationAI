@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <AssemblyName>GameEducationAI.Domain</AssemblyName>
+    <RootNamespace>GameEducationAI.Domain</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../GameEducationAI.Contracts/GameEducationAI.Contracts.csproj" />
+  </ItemGroup>
+</Project>

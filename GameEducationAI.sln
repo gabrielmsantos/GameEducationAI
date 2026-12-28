@@ -1,0 +1,48 @@
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.0.31903.59
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "GameEducationAI.Contracts", "src\GameEducationAI.Contracts\GameEducationAI.Contracts.csproj", "{05A89B34-70A3-4BA2-8432-A81B75E6D23F}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "GameEducationAI.Domain", "src\GameEducationAI.Domain\GameEducationAI.Domain.csproj", "{0C77EC2D-F1BB-413C-9853-5EE4D707040B}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "GameEducationAI.Application", "src\GameEducationAI.Application\GameEducationAI.Application.csproj", "{32186992-B16E-4417-8E71-3A03201917FB}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "GameEducationAI.Infrastructure", "src\GameEducationAI.Infrastructure\GameEducationAI.Infrastructure.csproj", "{32F6AD5C-E242-482A-84E0-C985C616DB0E}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "GameEducationAI.Api", "src\GameEducationAI.Api\GameEducationAI.Api.csproj", "{651FC702-8409-4693-B945-4492E0DBB5BF}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "GameEducationAI.Tests", "tests\GameEducationAI.Tests\GameEducationAI.Tests.csproj", "{DFB0B228-670D-436D-9718-EAB8F0D19DCD}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{05A89B34-70A3-4BA2-8432-A81B75E6D23F}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{05A89B34-70A3-4BA2-8432-A81B75E6D23F}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{05A89B34-70A3-4BA2-8432-A81B75E6D23F}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{05A89B34-70A3-4BA2-8432-A81B75E6D23F}.Release|Any CPU.Build.0 = Release|Any CPU
+		{0C77EC2D-F1BB-413C-9853-5EE4D707040B}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{0C77EC2D-F1BB-413C-9853-5EE4D707040B}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{0C77EC2D-F1BB-413C-9853-5EE4D707040B}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{0C77EC2D-F1BB-413C-9853-5EE4D707040B}.Release|Any CPU.Build.0 = Release|Any CPU
+		{32186992-B16E-4417-8E71-3A03201917FB}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{32186992-B16E-4417-8E71-3A03201917FB}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{32186992-B16E-4417-8E71-3A03201917FB}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{32186992-B16E-4417-8E71-3A03201917FB}.Release|Any CPU.Build.0 = Release|Any CPU
+		{32F6AD5C-E242-482A-84E0-C985C616DB0E}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{32F6AD5C-E242-482A-84E0-C985C616DB0E}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{32F6AD5C-E242-482A-84E0-C985C616DB0E}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{32F6AD5C-E242-482A-84E0-C985C616DB0E}.Release|Any CPU.Build.0 = Release|Any CPU
+		{651FC702-8409-4693-B945-4492E0DBB5BF}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{651FC702-8409-4693-B945-4492E0DBB5BF}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{651FC702-8409-4693-B945-4492E0DBB5BF}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{651FC702-8409-4693-B945-4492E0DBB5BF}.Release|Any CPU.Build.0 = Release|Any CPU
+		{DFB0B228-670D-436D-9718-EAB8F0D19DCD}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{DFB0B228-670D-436D-9718-EAB8F0D19DCD}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{DFB0B228-670D-436D-9718-EAB8F0D19DCD}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{DFB0B228-670D-436D-9718-EAB8F0D19DCD}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+EndGlobal

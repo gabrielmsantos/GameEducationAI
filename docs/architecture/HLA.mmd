@@ -1,0 +1,68 @@
+---
+title: GameEducationAI Framework — High-Level Architecture
+---
+flowchart TB
+    player["Jogador"] --> unityGame["Jogo Unity"]
+
+    subgraph unityBoundary ["Unity SDK"]
+        direction TB
+        inputAdapters["Input adapters<br/>Chat, quiz e game events"]
+        eventBuffer["Event buffer<br/>Session context"]
+        transport["Transport client<br/>HTTPS + JSON"]
+        outputDispatcher["Output dispatcher"]
+        outputAdapters["Output adapters<br/>Chat, quiz e level design"]
+
+        inputAdapters --> eventBuffer
+        eventBuffer --> transport
+        transport --> outputDispatcher
+        outputDispatcher --> outputAdapters
+    end
+
+    unityGame --> inputAdapters
+    outputAdapters --> unityGame
+
+    subgraph backendBoundary ["ASP.NET Core Orchestrator"]
+        direction TB
+        apiGateway["Observation API"]
+        normalizer["Normalizer e router"]
+        judge["Assessment judge"]
+        mastery["Mastery manager"]
+        adaptive["Adaptive policy"]
+        agentCoordinator["Agent coordinator"]
+        quizSelector["Quiz selector"]
+        interventionBuilder["Intervention builder"]
+
+        apiGateway --> normalizer
+        normalizer --> judge
+        judge --> mastery
+        mastery --> adaptive
+        adaptive --> agentCoordinator
+        adaptive --> quizSelector
+        agentCoordinator --> interventionBuilder
+        quizSelector --> interventionBuilder
+    end
+
+    transport -->|"ObservationEnvelope"| apiGateway
+    interventionBuilder -->|"InterventionEnvelope"| transport
+
+    subgraph pluginBoundary ["Plugins e infraestrutura"]
+        direction TB
+        domainPlugin["Domain plugin<br/>KC ontology e item bank"]
+        bktPlugin["Mastery plugin<br/>BKT padrão"]
+        ucbPlugin["Policy plugin<br/>UCB1 padrão"]
+        subfieldPlugins["Subfield agents"]
+        llmProvider["LLM provider"]
+        stateStore["State e memory stores"]
+        telemetry["Audit e telemetry"]
+    end
+
+    domainPlugin --> normalizer
+    domainPlugin --> quizSelector
+    bktPlugin --> mastery
+    ucbPlugin --> adaptive
+    subfieldPlugins --> agentCoordinator
+    llmProvider --> judge
+    llmProvider --> agentCoordinator
+    stateStore <--> mastery
+    stateStore <--> agentCoordinator
+    backendBoundary --> telemetry

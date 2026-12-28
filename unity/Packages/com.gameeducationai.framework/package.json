@@ -1,0 +1,31 @@
+{
+  "name": "com.gameeducationai.framework",
+  "version": "0.1.0",
+  "displayName": "Game Education AI",
+  "description": "Extensible Unity SDK for adaptive educational games.",
+  "unity": "2022.3",
+  "license": "Apache-2.0",
+  "documentationUrl": "https://github.com/gabrielmsantos/GameEducationAI/blob/main/unity/Packages/com.gameeducationai.framework/Documentation~/index.md",
+  "changelogUrl": "https://github.com/gabrielmsantos/GameEducationAI/blob/main/unity/Packages/com.gameeducationai.framework/CHANGELOG.md",
+  "licensesUrl": "https://github.com/gabrielmsantos/GameEducationAI/blob/main/unity/Packages/com.gameeducationai.framework/LICENSE.md",
+  "dependencies": {
+    "com.unity.modules.jsonserialize": "1.0.0",
+    "com.unity.modules.unitywebrequest": "1.0.0"
+  },
+  "author": {
+    "name": "Gabriel Santos",
+    "url": "https://github.com/gabrielmsantos"
+  },
+  "keywords": [
+    "education",
+    "adaptive-learning",
+    "ai"
+  ],
+  "samples": [
+    {
+      "displayName": "Basic Integration",
+      "description": "Publishes observations and handles interventions.",
+      "path": "Samples~/BasicIntegration"
+    }
+  ]
+}
