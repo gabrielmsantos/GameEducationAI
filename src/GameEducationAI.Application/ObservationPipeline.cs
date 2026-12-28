@@ -17,6 +17,7 @@ public sealed class ObservationPipeline
     private readonly IAssessmentJudge _judge;
     private readonly IMasteryModel _masteryModel;
     private readonly IAdaptivePolicy _adaptivePolicy;
+    private readonly IInterventionDecider _interventionDecider;
     private readonly IReadOnlyList<ISubfieldAgent> _agents;
     private readonly IQuizSelector _quizSelector;
     private readonly IStateStore _stateStore;
@@ -30,6 +31,7 @@ public sealed class ObservationPipeline
         IAssessmentJudge judge,
         IMasteryModel masteryModel,
         IAdaptivePolicy adaptivePolicy,
+        IInterventionDecider interventionDecider,
         IEnumerable<ISubfieldAgent> agents,
         IQuizSelector quizSelector,
         IStateStore stateStore,
@@ -42,6 +44,7 @@ public sealed class ObservationPipeline
         _judge = judge;
         _masteryModel = masteryModel;
         _adaptivePolicy = adaptivePolicy;
+        _interventionDecider = interventionDecider;
         _agents = agents.ToArray();
         _quizSelector = quizSelector;
         _stateStore = stateStore;
@@ -85,8 +88,14 @@ public sealed class ObservationPipeline
                 assessment,
                 mastery,
                 arms,
-                arms.Sum(arm => arm.SelectionCount));
-            var decision = _adaptivePolicy.Decide(context);
+                arms.Sum(arm => arm.ObservationCount));
+            var selection = _adaptivePolicy.Decide(context);
+            var decision = string.IsNullOrWhiteSpace(selection.SubfieldId)
+                ? selection
+                : await _interventionDecider.DecideAsync(
+                    context,
+                    selection,
+                    cancellationToken);
             var intervention = await BuildInterventionAsync(
                 context,
                 decision,
@@ -99,15 +108,6 @@ public sealed class ObservationPipeline
                 decision,
                 intervention,
                 cancellationToken);
-            if (decision.Action != AdaptiveAction.Wait &&
-                !string.IsNullOrWhiteSpace(decision.SubfieldId))
-            {
-                await _stateStore.IncrementSubfieldSelectionAsync(
-                    mapped.PlayerId,
-                    decision.SubfieldId,
-                    cancellationToken);
-            }
-
             await _receiptStore.CompleteAsync(
                 observation.EventId,
                 cancellationToken);

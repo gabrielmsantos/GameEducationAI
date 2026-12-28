@@ -71,10 +71,10 @@ public sealed class ArchitectureTests
                 3));
 
         Assert.Equal("risk-return", decision.SubfieldId);
-        Assert.Equal(AdaptiveAction.Intervene, decision.Action);
+        Assert.Equal(AdaptiveAction.Wait, decision.Action);
         var expected =
             1d +
-            (Math.Sqrt(2d) * Math.Sqrt(Math.Log(4d)));
+            Math.Sqrt(Math.Log(4d));
         Assert.Equal(expected, decision.Score, 10);
     }
 
@@ -99,7 +99,7 @@ public sealed class ArchitectureTests
     }
 
     [Fact]
-    public async Task PipelinePersistsASelectionExactlyOncePerEvent()
+    public async Task PipelineUsesBktObservationCountAndIsIdempotent()
     {
         var store = new InMemoryFrameworkStore("risk-return");
         var pipeline = new ObservationPipeline(
@@ -107,6 +107,7 @@ public sealed class ArchitectureTests
             new FixedAssessmentJudge(),
             new BayesianKnowledgeTracingModel(),
             new Ucb1AdaptivePolicy(),
+            new MasteryThresholdInterventionDecider(),
             new[] { new FixedSubfieldAgent() },
             new InMemoryQuizSelector(),
             store,
@@ -122,8 +123,57 @@ public sealed class ArchitectureTests
             observation.PlayerId,
             CancellationToken.None);
         var arm = Assert.Single(arms);
-        Assert.Equal(1, arm.SelectionCount);
+        Assert.Equal(1, arm.ObservationCount);
         Assert.Equal(0.4d, arm.MasteryProbability, 10);
+    }
+
+    [Fact]
+    public async Task LlmDeciderControlsWhenToIntervene()
+    {
+        var context = new AdaptiveContext(
+            Observation(),
+            Assessment(),
+            Array.Empty<MasteryEstimate>(),
+            new[] { new SubfieldArm("risk-return", 2, 0.4d) },
+            2);
+        var selection = new Ucb1AdaptivePolicy().Decide(context);
+        var decider = new LlmInterventionDecider(
+            new FixedLlmProvider(
+                new AdaptiveDecision
+                {
+                    Action = AdaptiveAction.Intervene,
+                    SubfieldId = "llm-must-not-change-this",
+                    Strategy = "explain",
+                    Score = -1d,
+                    Reason = "The player needs help."
+                }));
+
+        var decision = await decider.DecideAsync(
+            context,
+            selection,
+            CancellationToken.None);
+
+        Assert.Equal(AdaptiveAction.Intervene, decision.Action);
+        Assert.Equal(selection.SubfieldId, decision.SubfieldId);
+        Assert.Equal(selection.Score, decision.Score);
+        Assert.Equal("explain", decision.Strategy);
+    }
+
+    [Fact]
+    public async Task ThresholdDeciderRemainsAvailableAsConfigurationOption()
+    {
+        var context = new AdaptiveContext(
+            Observation(),
+            Assessment(),
+            Array.Empty<MasteryEstimate>(),
+            new[] { new SubfieldArm("risk-return", 2, 0.8d) },
+            2);
+        var selection = new Ucb1AdaptivePolicy().Decide(context);
+
+        var decision = await new MasteryThresholdInterventionDecider(0.7d)
+            .DecideAsync(context, selection, CancellationToken.None);
+
+        Assert.Equal(AdaptiveAction.PresentQuiz, decision.Action);
     }
 
     [Fact]
@@ -202,5 +252,22 @@ public sealed class ArchitectureTests
                     InterventionKind.ChatResponse,
                     """{"message":"test"}""",
                     context.Memory));
+    }
+
+    private sealed class FixedLlmProvider : ILLMProvider
+    {
+        private readonly object _result;
+
+        public FixedLlmProvider(object result)
+        {
+            _result = result;
+        }
+
+        public Task<T?> CompleteStructuredAsync<T>(
+            string systemPrompt,
+            string userPrompt,
+            CancellationToken cancellationToken)
+            where T : class =>
+            Task.FromResult((T?)_result);
     }
 }

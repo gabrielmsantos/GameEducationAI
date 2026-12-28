@@ -20,9 +20,6 @@ public sealed class InMemoryFrameworkStore :
     private readonly ConcurrentDictionary<
         string,
         IReadOnlyList<MasteryEstimate>> _mastery = new();
-    private readonly ConcurrentDictionary<
-        string,
-        ConcurrentDictionary<string, int>> _subfieldSelections = new();
     private readonly ConcurrentDictionary<string, string> _memory = new();
     private readonly ConcurrentDictionary<string, byte> _eventReceipts = new();
     private readonly ConcurrentQueue<DecisionAuditRecord> _audit = new();
@@ -65,49 +62,24 @@ public sealed class InMemoryFrameworkStore :
         CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        var counts = _subfieldSelections.GetOrAdd(
-            playerId,
-            _ => new ConcurrentDictionary<string, int>(
-                StringComparer.Ordinal));
         var mastery = _mastery.TryGetValue(playerId, out var estimates)
             ? estimates.ToDictionary(
                 item => item.KnowledgeComponentId,
-                item => item.ProbabilityLearned,
+                item => item,
                 StringComparer.Ordinal)
-            : new Dictionary<string, double>(StringComparer.Ordinal);
+            : new Dictionary<string, MasteryEstimate>(
+                StringComparer.Ordinal);
 
         IReadOnlyList<SubfieldArm> arms = _subfields
             .Select(
                 id => new SubfieldArm(
                     id,
-                    counts.TryGetValue(id, out var count) ? count : 0,
-                    mastery.TryGetValue(id, out var probability)
-                        ? probability
-                        : 0d))
+                    mastery.TryGetValue(id, out var estimate)
+                        ? estimate.ObservationCount
+                        : 0,
+                    estimate?.ProbabilityLearned ?? 0d))
             .ToArray();
         return Task.FromResult(arms);
-    }
-
-    public Task IncrementSubfieldSelectionAsync(
-        string playerId,
-        string subfieldId,
-        CancellationToken cancellationToken)
-    {
-        cancellationToken.ThrowIfCancellationRequested();
-
-        if (!_subfields.Contains(subfieldId, StringComparer.Ordinal))
-        {
-            throw new ArgumentOutOfRangeException(
-                nameof(subfieldId),
-                $"Subfield '{subfieldId}' is not configured.");
-        }
-
-        var counts = _subfieldSelections.GetOrAdd(
-            playerId,
-            _ => new ConcurrentDictionary<string, int>(
-                StringComparer.Ordinal));
-        counts.AddOrUpdate(subfieldId, 1, (_, current) => checked(current + 1));
-        return Task.CompletedTask;
     }
 
     public Task<string> GetAsync(

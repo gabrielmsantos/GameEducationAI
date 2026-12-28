@@ -29,7 +29,41 @@ builder.Services.AddSingleton<IDecisionAuditSink>(
 builder.Services.AddSingleton<ILLMProvider, NoOpLlmProvider>();
 builder.Services.AddSingleton<IAssessmentJudge, LlmAssessmentJudge>();
 builder.Services.AddSingleton<IMasteryModel, BayesianKnowledgeTracingModel>();
-builder.Services.AddSingleton<IAdaptivePolicy, Ucb1AdaptivePolicy>();
+var adaptiveConfiguration = builder.Configuration.GetSection(
+    "GameEducationAI:Adaptive");
+var exploration = adaptiveConfiguration.GetValue("Exploration", 1d);
+var interventionMode = adaptiveConfiguration.GetValue(
+    "InterventionMode",
+    "Llm");
+var masteryThreshold = adaptiveConfiguration.GetValue(
+    "MasteryThreshold",
+    0.7d);
+builder.Services.AddSingleton<IAdaptivePolicy>(
+    new Ucb1AdaptivePolicy(exploration));
+builder.Services.AddSingleton<IInterventionDecider>(
+    services =>
+    {
+        if (string.Equals(
+                interventionMode,
+                "Llm",
+                StringComparison.OrdinalIgnoreCase))
+        {
+            return new LlmInterventionDecider(
+                services.GetRequiredService<ILLMProvider>());
+        }
+
+        if (string.Equals(
+                interventionMode,
+                "MasteryThreshold",
+                StringComparison.OrdinalIgnoreCase))
+        {
+            return new MasteryThresholdInterventionDecider(
+                masteryThreshold);
+        }
+
+        throw new InvalidOperationException(
+            $"Unsupported intervention mode '{interventionMode}'.");
+    });
 builder.Services.AddSingleton<IQuizSelector, InMemoryQuizSelector>();
 builder.Services.AddSingleton<ISubfieldAgent>(
     services => new LlmSubfieldAgent(

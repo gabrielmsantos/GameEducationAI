@@ -2,6 +2,17 @@
 
 All notable changes to this package are documented here.
 
+## [0.1.2] - 2026-12-28
+
+### Changed
+
+- Set the default P8 exploration constant `C` to `1`.
+- Define `n_k` as the BKT observation count for subfield `k` and `N` as the
+  total observation count.
+- Move the intervention timing decision out of the UCB selector.
+- Add configurable `Llm` and `MasteryThreshold` intervention deciders, with
+  `Llm` as the P8-aligned default.
+
 ## [0.1.1] - 2026-12-28
 
 ### Fixed

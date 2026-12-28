@@ -142,13 +142,15 @@ C\sqrt{\frac{\ln(N + 1)}{n_k + 1}}\right]
 $$
 
 - `m_k`: probabilidade de domínio da subárea;
-- `n_k`: quantidade de vezes que a subárea foi selecionada para o jogador;
-- `N`: total de seleções anteriores entre todas as subáreas;
-- `C`: constante de exploração configurável.
+- `n_k`: quantidade de observações BKT da subárea para o jogador;
+- `N`: total de observações BKT entre todas as subáreas;
+- `C`: constante de exploração configurável, com padrão `1`.
 
-O armazenamento padrão mantém `n_k` por jogador e subárea. A contagem é
-incrementada uma vez para cada evento idempotente concluído cuja decisão não
-seja `Wait`. Uma subárea sem estimativa de domínio começa com `m_k = 0`.
+O armazenamento padrão deriva `n_k` do `ObservationCount` do BKT. Uma subárea
+sem estimativa de domínio começa com `m_k = 0` e `n_k = 0`. O seletor escolhe
+`k*`, mas não determina quando agir. Essa decisão pertence a um
+`IInterventionDecider`: `Llm` é o modo padrão alinhado ao P8 e
+`MasteryThreshold` preserva o comportamento por limiar como opção configurável.
 
 ## 6. Modelo conceitual compartilhado
 

@@ -5,24 +5,15 @@ namespace GameEducationAI.Domain;
 public sealed class Ucb1AdaptivePolicy : IAdaptivePolicy
 {
     private readonly double _exploration;
-    private readonly double _masteryThreshold;
 
-    public Ucb1AdaptivePolicy(
-        double exploration = 1.41421356237d,
-        double masteryThreshold = 0.7d)
+    public Ucb1AdaptivePolicy(double exploration = 1d)
     {
         if (exploration < 0d)
         {
             throw new ArgumentOutOfRangeException(nameof(exploration));
         }
 
-        if (masteryThreshold is < 0d or > 1d)
-        {
-            throw new ArgumentOutOfRangeException(nameof(masteryThreshold));
-        }
-
         _exploration = exploration;
-        _masteryThreshold = masteryThreshold;
     }
 
     public AdaptiveDecision Decide(AdaptiveContext context)
@@ -36,8 +27,8 @@ public sealed class Ucb1AdaptivePolicy : IAdaptivePolicy
         }
 
         var total = Math.Max(
-            context.TotalSelections,
-            context.CandidateSubfields.Sum(arm => arm.SelectionCount));
+            context.TotalObservations,
+            context.CandidateSubfields.Sum(arm => arm.ObservationCount));
 
         var selected = context.CandidateSubfields
             .Select(arm => (Arm: arm, Score: CalculateScore(arm, total)))
@@ -45,34 +36,27 @@ public sealed class Ucb1AdaptivePolicy : IAdaptivePolicy
             .ThenBy(candidate => candidate.Arm.SubfieldId, StringComparer.Ordinal)
             .First();
 
-        var selectedMastery = selected.Arm.MasteryProbability;
-        var action = selectedMastery < _masteryThreshold
-            ? AdaptiveAction.Intervene
-            : AdaptiveAction.PresentQuiz;
-
         return new AdaptiveDecision
         {
-            Action = action,
+            Action = AdaptiveAction.Wait,
             SubfieldId = selected.Arm.SubfieldId,
-            Strategy = action == AdaptiveAction.Intervene
-                ? "scaffold"
-                : "retrieve",
+            Strategy = "select",
             Score = selected.Score,
             Reason =
                 $"P8 UCB1 selected '{selected.Arm.SubfieldId}'; " +
-                $"mastery={selectedMastery:F3}, " +
-                $"selections={selected.Arm.SelectionCount}, " +
+                $"mastery={selected.Arm.MasteryProbability:F3}, " +
+                $"observations={selected.Arm.ObservationCount}, " +
                 $"total={total}."
         };
     }
 
-    private double CalculateScore(SubfieldArm arm, int totalSelections)
+    private double CalculateScore(SubfieldArm arm, int totalObservations)
     {
-        if (arm.SelectionCount < 0)
+        if (arm.ObservationCount < 0)
         {
             throw new ArgumentOutOfRangeException(
                 nameof(arm),
-                "Subfield selection count cannot be negative.");
+                "Subfield observation count cannot be negative.");
         }
 
         if (arm.MasteryProbability is < 0d or > 1d)
@@ -82,12 +66,12 @@ public sealed class Ucb1AdaptivePolicy : IAdaptivePolicy
                 "Subfield mastery probability must be between zero and one.");
         }
 
-        var safeTotal = Math.Max(totalSelections, 0);
+        var safeTotal = Math.Max(totalObservations, 0);
         return (1d - arm.MasteryProbability) +
                (_exploration *
                 Math.Sqrt(
                     Math.Log(safeTotal + 1d) /
-                    (arm.SelectionCount + 1d)));
+                    (arm.ObservationCount + 1d)));
     }
 
     private static AdaptiveDecision Wait(string reason) =>
