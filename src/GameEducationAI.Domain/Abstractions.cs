@@ -11,7 +11,7 @@ public sealed record MasteryParameters(
 public sealed record SubfieldArm(
     string SubfieldId,
     int SelectionCount,
-    double MeanReward);
+    double MasteryProbability);
 
 public sealed record AdaptiveContext(
     ObservationEnvelope Observation,
@@ -89,6 +89,11 @@ public interface IStateStore
 
     Task<IReadOnlyList<SubfieldArm>> GetSubfieldArmsAsync(
         string playerId,
+        CancellationToken cancellationToken);
+
+    Task IncrementSubfieldSelectionAsync(
+        string playerId,
+        string subfieldId,
         CancellationToken cancellationToken);
 }
 

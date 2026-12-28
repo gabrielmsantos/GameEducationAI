@@ -132,6 +132,24 @@ sequenceDiagram
     end
 ```
 
+### Política adaptativa do P8
+
+O seletor padrão usa, para cada subárea `k`:
+
+$$
+k^* = \arg\max_k \left[(1 - m_k) +
+C\sqrt{\frac{\ln(N + 1)}{n_k + 1}}\right]
+$$
+
+- `m_k`: probabilidade de domínio da subárea;
+- `n_k`: quantidade de vezes que a subárea foi selecionada para o jogador;
+- `N`: total de seleções anteriores entre todas as subáreas;
+- `C`: constante de exploração configurável.
+
+O armazenamento padrão mantém `n_k` por jogador e subárea. A contagem é
+incrementada uma vez para cada evento idempotente concluído cuja decisão não
+seja `Wait`. Uma subárea sem estimativa de domínio começa com `m_k = 0`.
+
 ## 6. Modelo conceitual compartilhado
 
 - **ObservationEnvelope**: evento imutável com versão, sessão, jogador, timestamp, correlação e payload tipado.

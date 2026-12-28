@@ -2,6 +2,18 @@
 
 All notable changes to this package are documented here.
 
+## [0.1.1] - 2026-12-28
+
+### Fixed
+
+- Persist subfield selection counts per player in the default state store.
+- Increment `n_k` once for each completed non-wait adaptive decision while
+  preserving event idempotency.
+- Align the adaptive score with the P8 formula:
+  `(1 - m_k) + C * sqrt(ln(N + 1) / (n_k + 1))`.
+- Use selected-subfield mastery instead of mean reward in the adaptive policy.
+- Prevent zero-count arms from receiving artificial infinite scores.
+
 ## [0.1.0] - 2026-12-13
 
 ### Added
