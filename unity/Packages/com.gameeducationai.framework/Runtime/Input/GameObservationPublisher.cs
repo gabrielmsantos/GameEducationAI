@@ -12,14 +12,6 @@ namespace GameEducationAI.Unity
             public string Message;
         }
 
-        [Serializable]
-        private sealed class QuizPayload
-        {
-            public string ItemId;
-            public string Answer;
-            public bool IsCorrect;
-        }
-
         [SerializeField]
         private GameEducationAIClient client;
 
@@ -54,18 +46,26 @@ namespace GameEducationAI.Unity
         public bool PublishQuizAnswer(
             string itemId,
             string answer,
-            bool isCorrect,
             PlayerSnapshot snapshot = null) =>
             Publish(
                 ObservationKind.QuizAnswer,
                 JsonUtility.ToJson(
-                    new QuizPayload
+                    new QuizAnswerPayload
                     {
                         ItemId = itemId,
-                        Answer = answer,
-                        IsCorrect = isCorrect
+                        Answer = answer
                     }),
                 snapshot);
+
+        [Obsolete(
+            "Quiz correctness is evaluated by the backend answer key. " +
+            "Use PublishQuizAnswer(itemId, answer, snapshot).")]
+        public bool PublishQuizAnswer(
+            string itemId,
+            string answer,
+            bool isCorrect,
+            PlayerSnapshot snapshot = null) =>
+            PublishQuizAnswer(itemId, answer, snapshot);
 
         public bool Publish(
             ObservationKind kind,

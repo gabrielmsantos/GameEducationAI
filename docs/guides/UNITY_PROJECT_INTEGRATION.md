@@ -50,7 +50,19 @@ Em `src/GameEducationAI.Api/appsettings.json`, a configuração alinhada ao P8 �
       "Exploration": 1.0,
       "InterventionMode": "Llm",
       "MasteryThreshold": 0.7
-    }
+    },
+    "QuizItems": [
+      {
+        "ItemId": "risk-return-01",
+        "KnowledgeComponentId": "risk-return",
+        "Prompt": "Qual técnica reduz o risco por concentração?",
+        "Difficulty": 0.4,
+        "AcceptedAnswers": [
+          "Diversificação",
+          "Diversificacao"
+        ]
+      }
+    ]
   }
 }
 ```
@@ -64,6 +76,11 @@ Em `src/GameEducationAI.Api/appsettings.json`, a configuração alinhada ao P8 �
 No score P8, `n_k` é o número de observações BKT da subárea e `N` é o total de
 observações das subáreas candidatas. O modo `Llm` precisa de um
 `ILLMProvider` real; com `NoOpLlmProvider`, a decisão segura é `Wait`.
+
+`QuizItems` é o catálogo confiável do backend. O UCB escolhe a subárea e o
+seletor considera apenas perguntas cujo `KnowledgeComponentId` corresponde a
+ela. As respostas são comparadas com `AcceptedAnswers`, ignorando maiúsculas,
+minúsculas e espaços nas pontas. O jogo não recebe o gabarito.
 
 ## 3. Instalar o Unity Package
 
@@ -218,9 +235,12 @@ publisher.PublishChat("Por que investir por mais tempo reduz o risco?");
 ```csharp
 publisher.PublishQuizAnswer(
     itemId: "risk-return-01",
-    answer: "Diversificação",
-    isCorrect: true);
+    answer: "Diversificação");
 ```
+
+A Unity envia somente a resposta. O backend usa o gabarito de `QuizItems` para
+corrigi-la e não chama o LLM nesse fluxo. Não envie nem confie em um
+`isCorrect` calculado pelo cliente.
 
 ### Incluir um snapshot do jogador
 

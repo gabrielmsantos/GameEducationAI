@@ -102,6 +102,7 @@ public sealed class ArchitectureTests
     public async Task PipelineUsesBktObservationCountAndIsIdempotent()
     {
         var store = new InMemoryFrameworkStore("risk-return");
+        var quizBank = new InMemoryQuizSelector();
         var pipeline = new ObservationPipeline(
             Array.Empty<IObservationMapper>(),
             new FixedAssessmentJudge(),
@@ -109,7 +110,8 @@ public sealed class ArchitectureTests
             new Ucb1AdaptivePolicy(),
             new MasteryThresholdInterventionDecider(),
             new[] { new FixedSubfieldAgent() },
-            new InMemoryQuizSelector(),
+            quizBank,
+            quizBank,
             store,
             store,
             store,
@@ -177,6 +179,87 @@ public sealed class ArchitectureTests
     }
 
     [Fact]
+    public async Task QuizSelectionUsesTheUcbSelectedSubfield()
+    {
+        var quizBank = new InMemoryQuizSelector(
+            new[]
+            {
+                QuizDefinition("risk-quiz", "risk-return", 0.1d, "risk"),
+                QuizDefinition("interest-quiz", "interest", 0.8d, "interest")
+            });
+        var context = new AdaptiveContext(
+            Observation(),
+            Assessment(),
+            new[]
+            {
+                new MasteryEstimate
+                {
+                    KnowledgeComponentId = "risk-return",
+                    ProbabilityLearned = 0.1d
+                },
+                new MasteryEstimate
+                {
+                    KnowledgeComponentId = "interest",
+                    ProbabilityLearned = 0.8d
+                }
+            },
+            new[]
+            {
+                new SubfieldArm("risk-return", 2, 0.1d),
+                new SubfieldArm("interest", 2, 0.8d)
+            },
+            4);
+
+        var item = await quizBank.SelectAsync(
+            context,
+            "interest",
+            CancellationToken.None);
+
+        Assert.NotNull(item);
+        Assert.Equal("interest-quiz", item.ItemId);
+    }
+
+    [Fact]
+    public async Task QuizAnswerUsesBackendKeyAndBypassesLlmJudge()
+    {
+        var store = new InMemoryFrameworkStore("risk-return");
+        var quizBank = new InMemoryQuizSelector(
+            new[]
+            {
+                QuizDefinition(
+                    "risk-quiz",
+                    "risk-return",
+                    0.5d,
+                    "correct-answer")
+            });
+        var pipeline = new ObservationPipeline(
+            Array.Empty<IObservationMapper>(),
+            new ThrowingAssessmentJudge(),
+            new BayesianKnowledgeTracingModel(),
+            new Ucb1AdaptivePolicy(),
+            new MasteryThresholdInterventionDecider(),
+            new[] { new FixedSubfieldAgent() },
+            quizBank,
+            quizBank,
+            store,
+            store,
+            store,
+            store);
+
+        var result = await pipeline.ProcessAsync(
+            QuizObservation(
+                "risk-quiz",
+                "wrong-answer",
+                clientClaimsCorrect: true),
+            CancellationToken.None);
+
+        var evidence = Assert.Single(result.Assessment!.Evidence);
+        Assert.False(evidence.IsCorrect);
+        var mastery = Assert.Single(result.Mastery);
+        Assert.Equal(1, mastery.ObservationCount);
+    }
+
+    [Fact]
     public void SharedContractRoundTripsWithFieldSerialization()
     {
         var options = new JsonSerializerOptions { IncludeFields = true };
@@ -200,9 +283,44 @@ public sealed class ArchitectureTests
             CorrelationId = "correlation-1",
             SessionId = "session-1",
             PlayerId = "player-1",
-            Kind = ObservationKind.QuizAnswer,
-            PayloadJson = """{"correct":true}"""
+            Kind = ObservationKind.GameEvent,
+            PayloadJson = "{}"
         };
+
+    private static ObservationEnvelope QuizObservation(
+        string itemId,
+        string answer,
+        bool clientClaimsCorrect) =>
+        new()
+        {
+            EventId = Guid.NewGuid().ToString("N"),
+            CorrelationId = "correlation-quiz",
+            SessionId = "session-1",
+            PlayerId = "player-1",
+            Kind = ObservationKind.QuizAnswer,
+            PayloadJson = JsonSerializer.Serialize(
+                new
+                {
+                    ItemId = itemId,
+                    Answer = answer,
+                    IsCorrect = clientClaimsCorrect
+                })
+        };
+
+    private static QuizItemDefinition QuizDefinition(
+        string itemId,
+        string subfieldId,
+        double difficulty,
+        params string[] acceptedAnswers) =>
+        new(
+            new QuizItem
+            {
+                ItemId = itemId,
+                Prompt = itemId,
+                KnowledgeComponentId = subfieldId,
+                Difficulty = difficulty
+            },
+            acceptedAnswers);
 
     private static Assessment Assessment() =>
         new()
@@ -238,6 +356,15 @@ public sealed class ArchitectureTests
                         }
                     }
                 });
+    }
+
+    private sealed class ThrowingAssessmentJudge : IAssessmentJudge
+    {
+        public Task<Assessment> AssessAsync(
+            ObservationEnvelope observation,
+            CancellationToken cancellationToken) =>
+            throw new InvalidOperationException(
+                "Quiz answers must bypass the LLM judge.");
     }
 
     private sealed class FixedSubfieldAgent : ISubfieldAgent

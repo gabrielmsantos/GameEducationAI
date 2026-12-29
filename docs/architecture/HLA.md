@@ -152,6 +152,15 @@ sem estimativa de domínio começa com `m_k = 0` e `n_k = 0`. O seletor escolhe
 `IInterventionDecider`: `Llm` é o modo padrão alinhado ao P8 e
 `MasteryThreshold` preserva o comportamento por limiar como opção configurável.
 
+### Fluxo de quiz
+
+Quando a decisão é `PresentQuiz`, `decision.SubfieldId` é obrigatório para o
+`IQuizSelector`; o seletor só considera itens dessa subárea. Quando a Unity
+devolve uma `QuizAnswer`, o pipeline desvia do `IAssessmentJudge` e usa
+`IQuizAnswerGrader`. O gabarito permanece no backend: o cliente envia apenas
+`ItemId` e `Answer`, e qualquer alegação de correção enviada pelo cliente é
+ignorada.
+
 ## 6. Modelo conceitual compartilhado
 
 - **ObservationEnvelope**: evento imutável com versão, sessão, jogador, timestamp, correlação e payload tipado.

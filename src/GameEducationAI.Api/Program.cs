@@ -64,7 +64,27 @@ builder.Services.AddSingleton<IInterventionDecider>(
         throw new InvalidOperationException(
             $"Unsupported intervention mode '{interventionMode}'.");
     });
-builder.Services.AddSingleton<IQuizSelector, InMemoryQuizSelector>();
+var quizDefinitions = builder.Configuration
+    .GetSection("GameEducationAI:QuizItems")
+    .Get<QuizItemConfiguration[]>()?
+    .Select(
+        item => new QuizItemDefinition(
+            new QuizItem
+            {
+                ItemId = item.ItemId,
+                Prompt = item.Prompt,
+                Options = item.Options.ToList(),
+                KnowledgeComponentId = item.KnowledgeComponentId,
+                Difficulty = item.Difficulty
+            },
+            item.AcceptedAnswers))
+    .ToArray() ?? Array.Empty<QuizItemDefinition>();
+builder.Services.AddSingleton(
+    new InMemoryQuizSelector(quizDefinitions));
+builder.Services.AddSingleton<IQuizSelector>(
+    services => services.GetRequiredService<InMemoryQuizSelector>());
+builder.Services.AddSingleton<IQuizAnswerGrader>(
+    services => services.GetRequiredService<InMemoryQuizSelector>());
 builder.Services.AddSingleton<ISubfieldAgent>(
     services => new LlmSubfieldAgent(
         "general",
@@ -90,3 +110,13 @@ app.MapPost(
     });
 
 app.Run();
+
+internal sealed class QuizItemConfiguration
+{
+    public string ItemId { get; set; } = string.Empty;
+    public string Prompt { get; set; } = string.Empty;
+    public string[] Options { get; set; } = Array.Empty<string>();
+    public string KnowledgeComponentId { get; set; } = string.Empty;
+    public double Difficulty { get; set; }
+    public string[] AcceptedAnswers { get; set; } = Array.Empty<string>();
+}

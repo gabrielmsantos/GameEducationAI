@@ -2,6 +2,21 @@
 
 All notable changes to this package are documented here.
 
+## [0.1.3] - 2026-12-29
+
+### Fixed
+
+- Select quiz items from the subfield chosen by UCB instead of independently
+  choosing the lowest-mastery subfield.
+- Grade quiz answers against a backend answer key without invoking the LLM
+  assessment judge.
+- Stop trusting client-provided quiz correctness.
+
+### Added
+
+- `QuizAnswerPayload` shared contract without an `IsCorrect` field.
+- Backend quiz catalog configuration with accepted answers.
+
 ## [0.1.2] - 2026-12-28
 
 ### Changed
