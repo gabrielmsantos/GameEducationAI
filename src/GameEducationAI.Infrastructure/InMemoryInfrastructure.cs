@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.Text.Json;
 using GameEducationAI.Contracts;
 using GameEducationAI.Domain;
 
@@ -151,36 +152,119 @@ public sealed class InMemoryFrameworkStore :
         $"{playerId}\u001f{subfieldId}";
 }
 
-public sealed class InMemoryQuizSelector : IQuizSelector
+public sealed class InMemoryQuizSelector :
+    IQuizSelector,
+    IQuizAnswerGrader
 {
-    private readonly IReadOnlyList<QuizItem> _items;
-
-    public InMemoryQuizSelector(IEnumerable<QuizItem>? items = null)
+    private static readonly JsonSerializerOptions JsonOptions = new()
     {
-        _items = items?.ToArray() ?? Array.Empty<QuizItem>();
+        IncludeFields = true,
+        PropertyNameCaseInsensitive = true
+    };
+
+    private readonly IReadOnlyList<QuizItemDefinition> _items;
+    private readonly IReadOnlyDictionary<string, QuizItemDefinition> _byId;
+
+    public InMemoryQuizSelector(
+        IEnumerable<QuizItemDefinition>? items = null)
+    {
+        _items = items?.ToArray() ?? Array.Empty<QuizItemDefinition>();
+        _byId = _items.ToDictionary(
+            definition => definition.Item.ItemId,
+            StringComparer.Ordinal);
     }
 
     public Task<QuizItem?> SelectAsync(
         AdaptiveContext context,
+        string subfieldId,
         CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
 
-        var target = context.Mastery
-            .OrderBy(item => item.ProbabilityLearned)
+        var targetMastery = context.Mastery
+            .Where(item => string.Equals(
+                item.KnowledgeComponentId,
+                subfieldId,
+                StringComparison.Ordinal))
+            .Select(item => (double?)item.ProbabilityLearned)
             .FirstOrDefault();
-        var item = target is null
-            ? _items.FirstOrDefault()
-            : _items
-                .Where(candidate => string.Equals(
-                    candidate.KnowledgeComponentId,
-                    target.KnowledgeComponentId,
-                    StringComparison.Ordinal))
-                .OrderBy(candidate => Math.Abs(
-                    candidate.Difficulty -
-                    target.ProbabilityLearned))
-                .FirstOrDefault();
+        var item = _items
+            .Where(definition => string.Equals(
+                definition.Item.KnowledgeComponentId,
+                subfieldId,
+                StringComparison.Ordinal))
+            .OrderBy(definition => Math.Abs(
+                definition.Item.Difficulty -
+                (targetMastery ?? 0d)))
+            .ThenBy(
+                definition => definition.Item.ItemId,
+                StringComparer.Ordinal)
+            .Select(definition => definition.Item)
+            .FirstOrDefault();
 
         return Task.FromResult(item);
     }
+
+    public Task<Assessment> GradeAsync(
+        ObservationEnvelope observation,
+        CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+
+        QuizAnswerPayload? answer;
+        try
+        {
+            answer = JsonSerializer.Deserialize<QuizAnswerPayload>(
+                observation.PayloadJson,
+                JsonOptions);
+        }
+        catch (JsonException)
+        {
+            return Task.FromResult(EmptyAssessment(observation.EventId));
+        }
+
+        if (answer is null ||
+            string.IsNullOrWhiteSpace(answer.ItemId) ||
+            !_byId.TryGetValue(answer.ItemId, out var definition))
+        {
+            return Task.FromResult(EmptyAssessment(observation.EventId));
+        }
+
+        var acceptedAnswers = definition.AcceptedAnswers
+            .Where(value => !string.IsNullOrWhiteSpace(value))
+            .Select(value => value.Trim())
+            .ToArray();
+        bool? isCorrect = acceptedAnswers.Length == 0
+            ? null
+            : acceptedAnswers.Contains(
+                answer.Answer?.Trim() ?? string.Empty,
+                StringComparer.OrdinalIgnoreCase);
+
+        return Task.FromResult(
+            new Assessment
+            {
+                AssessmentId = Guid.NewGuid().ToString("N"),
+                EventId = observation.EventId,
+                Evidence =
+                {
+                    new KnowledgeEvidence
+                    {
+                        KnowledgeComponentId =
+                            definition.Item.KnowledgeComponentId,
+                        IsCorrect = isCorrect,
+                        Confidence = isCorrect.HasValue ? 1d : 0d,
+                        Rationale = isCorrect.HasValue
+                            ? "Evaluated against the backend answer key."
+                            : "No answer key is configured for this item."
+                    }
+                }
+            });
+    }
+
+    private static Assessment EmptyAssessment(string eventId) =>
+        new()
+        {
+            AssessmentId = Guid.NewGuid().ToString("N"),
+            EventId = eventId
+        };
 }

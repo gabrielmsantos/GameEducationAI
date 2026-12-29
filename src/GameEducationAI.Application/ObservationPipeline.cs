@@ -20,6 +20,7 @@ public sealed class ObservationPipeline
     private readonly IInterventionDecider _interventionDecider;
     private readonly IReadOnlyList<ISubfieldAgent> _agents;
     private readonly IQuizSelector _quizSelector;
+    private readonly IQuizAnswerGrader _quizAnswerGrader;
     private readonly IStateStore _stateStore;
     private readonly IAgentMemoryStore _memoryStore;
     private readonly IEventReceiptStore _receiptStore;
@@ -34,6 +35,7 @@ public sealed class ObservationPipeline
         IInterventionDecider interventionDecider,
         IEnumerable<ISubfieldAgent> agents,
         IQuizSelector quizSelector,
+        IQuizAnswerGrader quizAnswerGrader,
         IStateStore stateStore,
         IAgentMemoryStore memoryStore,
         IEventReceiptStore receiptStore,
@@ -47,6 +49,7 @@ public sealed class ObservationPipeline
         _interventionDecider = interventionDecider;
         _agents = agents.ToArray();
         _quizSelector = quizSelector;
+        _quizAnswerGrader = quizAnswerGrader;
         _stateStore = stateStore;
         _memoryStore = memoryStore;
         _receiptStore = receiptStore;
@@ -75,7 +78,11 @@ public sealed class ObservationPipeline
         try
         {
             var mapped = await MapAsync(observation, cancellationToken);
-            var assessment = await _judge.AssessAsync(mapped, cancellationToken);
+            var assessment = mapped.Kind == ObservationKind.QuizAnswer
+                ? await _quizAnswerGrader.GradeAsync(
+                    mapped,
+                    cancellationToken)
+                : await _judge.AssessAsync(mapped, cancellationToken);
             var mastery = await UpdateMasteryAsync(
                 mapped.PlayerId,
                 assessment,
@@ -190,6 +197,7 @@ public sealed class ObservationPipeline
         {
             var quiz = await _quizSelector.SelectAsync(
                 context,
+                decision.SubfieldId,
                 cancellationToken);
             return quiz is null
                 ? null

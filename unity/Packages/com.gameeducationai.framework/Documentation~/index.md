@@ -15,8 +15,7 @@ publisher.PublishChat("Why does diversification reduce risk?");
 
 publisher.PublishQuizAnswer(
     "risk-return-01",
-    "Diversification",
-    true);
+    "Diversification");
 ```
 
 Gameplay events accept a JSON payload and an optional `PlayerSnapshot`:
@@ -72,6 +71,29 @@ The backend configuration decides when to act:
 
 Use `Llm` for the P8 behavior. Use `MasteryThreshold` when a deterministic
 fallback is preferred.
+
+Configure the trusted quiz catalog in the backend:
+
+```json
+{
+  "GameEducationAI": {
+    "QuizItems": [
+      {
+        "ItemId": "risk-return-01",
+        "KnowledgeComponentId": "risk-return",
+        "Prompt": "Which technique reduces concentration risk?",
+        "Difficulty": 0.4,
+        "AcceptedAnswers": ["Diversification"]
+      }
+    ]
+  }
+}
+```
+
+UCB chooses the subfield and the selector only considers quiz items from that
+subfield. Unity sends the item ID and answer; the backend grades it against
+`AcceptedAnswers` without calling the LLM. Client-provided correctness is never
+trusted.
 
 For the full guide, see the repository document
 `docs/guides/UNITY_PROJECT_INTEGRATION.md`.

@@ -32,6 +32,10 @@ public sealed record AgentResponse(
     string PayloadJson,
     string UpdatedMemory);
 
+public sealed record QuizItemDefinition(
+    QuizItem Item,
+    IReadOnlyList<string> AcceptedAnswers);
+
 public interface IObservationMapper
 {
     bool CanMap(ObservationEnvelope observation);
@@ -81,6 +85,14 @@ public interface IQuizSelector
 {
     Task<QuizItem?> SelectAsync(
         AdaptiveContext context,
+        string subfieldId,
+        CancellationToken cancellationToken);
+}
+
+public interface IQuizAnswerGrader
+{
+    Task<Assessment> GradeAsync(
+        ObservationEnvelope observation,
         CancellationToken cancellationToken);
 }
 

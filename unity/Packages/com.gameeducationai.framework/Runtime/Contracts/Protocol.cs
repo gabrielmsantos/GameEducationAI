@@ -63,6 +63,13 @@ namespace GameEducationAI.Contracts
     }
 
     [Serializable]
+    public sealed class QuizAnswerPayload
+    {
+        public string ItemId = string.Empty;
+        public string Answer = string.Empty;
+    }
+
+    [Serializable]
     public sealed class KnowledgeEvidence
     {
         public string KnowledgeComponentId = string.Empty;

@@ -1,6 +1,6 @@
 {
   "name": "com.gameeducationai.framework",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "displayName": "Game Education AI",
   "description": "Extensible Unity SDK for adaptive educational games.",
   "unity": "2022.3",

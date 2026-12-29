@@ -52,7 +52,7 @@ Para instalar a versão pública pelo Package Manager, selecione
 **Add package from git URL...** e use:
 
 ```text
-https://github.com/gabrielmsantos/GameEducationAI.git?path=/unity/Packages/com.gameeducationai.framework#v0.1.2
+https://github.com/gabrielmsantos/GameEducationAI.git?path=/unity/Packages/com.gameeducationai.framework#v0.1.3
 ```
 
 Para desenvolvimento local:
